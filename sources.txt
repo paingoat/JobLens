@@ -1,0 +1,14 @@
+# Mỗi dòng 1 URL. Dòng bắt đầu bằng # là comment.
+# Trang danh sách MoMo Talent -> ingest.py tự mở rộng thành các job AI/ML
+https://momo.careers/momo-talent
+# Job MoMo cụ thể (không nằm trong chương trình Talent)
+https://momo.careers/jobs/senior-ai-engineer-moni-16201
+https://momo.careers/jobs/senior-machine-learning-engineer-engagement-personalization-18478
+
+# Trang chi tiết job (đọc JSON-LD JobPosting)
+https://itviec.com/it-jobs/ai-engineer-intern-alliance-it-service-ltd-2518
+https://itviec.com/it-jobs/mb-trainee-ai-engineer-fresher-intern-mb-bank-0930
+https://itviec.com/it-jobs/ai-engineer-llm-rag-signing-bonus-up-to-30m-fpt-software-3337
+https://itviec.com/it-jobs/ai-engineer-llm-training-fine-tuning-officience-5421
+
+# TopCV: đã bật Cloudflare challenge (12/2026) -> không scrape, dùng data/manual/ nếu cần
