@@ -22,3 +22,7 @@ Claude đóng vai mentor: làm từng phase nhỏ, giải thích, chạy cho ng�
 - Qdrant local khóa thư mục `storage/` theo process: phải tắt Streamlit trước khi chạy `src/index.py`.
 - Scraping: gửi request tuần tự, mỗi request cách nhau khoảng 1 giây, không vượt anti-bot, không thu thập dữ liệu cá nhân (ví dụ trường `reportTo` của MoMo).
 - Không dùng Docker, auth hay hạ tầng production.
+
+## Git
+- Remote public: https://github.com/paingoat/JobLens (branch `main`).
+- Cuối mỗi phase: cập nhật bảng tiến độ trong README, commit `Phase N: ...`, push lên `origin main`.
