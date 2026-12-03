@@ -1,0 +1,13 @@
+# Môi trường: conda env "research" (Python 3.11). torch đã có sẵn trong env.
+requests>=2.32
+beautifulsoup4>=4.12
+python-dotenv>=1.0
+langchain>=1.5
+langchain-core>=1.8
+langchain-text-splitters>=1.2
+langchain-huggingface>=1.3
+langchain-qdrant>=1.2
+qdrant-client>=1.15
+sentence-transformers>=6.0
+langchain-openai>=1.8
+streamlit>=1.50
