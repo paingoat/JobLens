@@ -9,6 +9,7 @@ Chạy:  python src/index.py           # upsert (chạy lại không bị trùng
 import json
 import sys
 import uuid
+from functools import lru_cache
 from pathlib import Path
 
 from langchain_core.documents import Document
@@ -30,6 +31,7 @@ META_KEYS = ("job_id", "title", "company", "location", "salary", "source_url", "
 
 
 # ---------- các thành phần dùng chung (retriever.py cũng import) ----------
+@lru_cache  # nạp model 1 lần / process
 def get_embeddings() -> HuggingFaceEmbeddings:
     return HuggingFaceEmbeddings(
         model_name=EMBED_MODEL,
@@ -38,6 +40,7 @@ def get_embeddings() -> HuggingFaceEmbeddings:
     )
 
 
+@lru_cache  # local mode: 1 process chỉ được mở storage/ MỘT lần -> dùng chung 1 client
 def get_client() -> QdrantClient:
     # Local mode: Qdrant chạy ngay trong process, dữ liệu lưu ở thư mục storage/.
     # Mỗi lúc chỉ 1 process được mở thư mục này (có file lock).
@@ -81,28 +84,28 @@ def chunk_id(chunk: Document) -> str:
 
 
 # ---------- Bước 3: embed + lưu vào Qdrant ----------
-def build_index(reset: bool = False) -> None:
+def build_index(reset: bool = False, collection: str = COLLECTION,
+                chunk_size: int = CHUNK_SIZE, chunk_overlap: int = CHUNK_OVERLAP) -> None:
     docs = load_documents()
-    chunks = split_documents(docs)
-    print(f"{len(docs)} JD -> {len(chunks)} chunks (chunk_size={CHUNK_SIZE}, overlap={CHUNK_OVERLAP})")
+    chunks = split_documents(docs, chunk_size, chunk_overlap)
+    print(f"{len(docs)} JD -> {len(chunks)} chunks (chunk_size={chunk_size}, overlap={chunk_overlap})")
 
     embeddings = get_embeddings()
     dim = len(embeddings.embed_query("test"))
     client = get_client()
 
-    if reset and client.collection_exists(COLLECTION):
-        client.delete_collection(COLLECTION)
-        print(f"Đã xóa collection '{COLLECTION}'")
-    if not client.collection_exists(COLLECTION):
-        client.create_collection(COLLECTION, vectors_config=VectorParams(size=dim, distance=Distance.COSINE))
-        print(f"Tạo collection '{COLLECTION}' (dim={dim}, cosine)")
+    if reset and client.collection_exists(collection):
+        client.delete_collection(collection)
+        print(f"Đã xóa collection '{collection}'")
+    if not client.collection_exists(collection):
+        client.create_collection(collection, vectors_config=VectorParams(size=dim, distance=Distance.COSINE))
+        print(f"Tạo collection '{collection}' (dim={dim}, cosine)")
 
-    before = client.count(COLLECTION).count
-    store = QdrantVectorStore(client=client, collection_name=COLLECTION, embedding=embeddings)
+    before = client.count(collection).count
+    store = QdrantVectorStore(client=client, collection_name=collection, embedding=embeddings)
     store.add_documents(chunks, ids=[chunk_id(c) for c in chunks])  # embed + upsert
-    after = client.count(COLLECTION).count
-    print(f"Points trong Qdrant: {before} -> {after}")
-    client.close()
+    after = client.count(collection).count
+    print(f"[{collection}] points: {before} -> {after}")
 
 
 if __name__ == "__main__":
