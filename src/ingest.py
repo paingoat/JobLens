@@ -5,6 +5,8 @@ sources.txt + data/manual/*  ──►  data/jobs.json  (list các JD đã chu�
 Ba cách lấy dữ liệu, thử theo thứ tự:
   1. MoMo careers: Next.js render sẵn dữ liệu vào <script id="__NEXT_DATA__"> (JSON).
   2. Trang có JSON-LD schema.org "JobPosting" (ITviec, TopCV, ...): JSON chuẩn cho Google Jobs.
+     Tin hết hạn: ITviec trả HTTP 410 Gone (trình duyệt vẫn hiện trang) và gỡ JSON-LD
+     -> parse JD từ HTML, gắn expired=True.
   3. Fallback: file .md/.txt trong data/manual/.
 Nếu một URL lỗi -> giữ bản cũ trong jobs.json (nếu có), không làm hỏng cả pipeline.
 """
@@ -29,13 +31,14 @@ AI_TITLE = re.compile(r"AI Engineer|Machine Learning|NLP", re.I)  # lọc job Mo
 
 
 # ---------- helpers ----------
-def fetch(url: str) -> str:
+def fetch(url: str) -> requests.Response:
     time.sleep(1)  # lịch sự với server
     r = requests.get(url, headers=HEADERS, timeout=20)
-    r.raise_for_status()
+    if r.status_code != 410:  # 410 Gone = tin đã hết hạn nhưng body vẫn còn JD -> không coi là lỗi
+        r.raise_for_status()
     if "Just a moment..." in r.text[:2000]:
         raise RuntimeError("bị chặn bởi anti-bot (Cloudflare)")
-    return r.text
+    return r
 
 
 BLOCK_TAGS = ["p", "div", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6"]
@@ -54,7 +57,7 @@ def html_to_text(html: str) -> str:
     return "\n".join(line for line in lines if line and line != "-")
 
 
-def make_job(title, company, location, description, url, salary=None) -> dict:
+def make_job(title, company, location, description, url, salary=None, expired=False) -> dict:
     return {
         "job_id": hashlib.sha1(url.encode()).hexdigest()[:12],  # ổn định theo URL
         "title": title.strip(),
@@ -63,6 +66,7 @@ def make_job(title, company, location, description, url, salary=None) -> dict:
         "salary": salary,  # None = JD không công bố
         "description": description.strip(),
         "source_url": url,
+        "expired": expired,  # True = tin đã đóng (vẫn giữ để học, có thể lọc khi retrieval)
         "scraped_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
 
@@ -75,12 +79,12 @@ def next_data(html: str) -> dict:
 # ---------- 1. MoMo ----------
 def momo_list(url: str) -> list[str]:
     """Trang momo-talent -> URL chi tiết của các job AI/ML."""
-    jobs = next_data(fetch(url))["talentJobs"]
+    jobs = next_data(fetch(url).text)["talentJobs"]
     return [f"https://momo.careers/jobs/{j['subdirectory']}" for j in jobs if AI_TITLE.search(j["jobTitle"])]
 
 
 def momo_detail(url: str) -> dict:
-    d = next_data(fetch(url))["dataJobDetail"]
+    d = next_data(fetch(url).text)["dataJobDetail"]
     sections = [("Job Description", d.get("jobDesc")),
                 ("Responsibilities", d.get("jobResp")),
                 ("Requirements", d.get("jobRequire"))]
@@ -91,7 +95,9 @@ def momo_detail(url: str) -> dict:
 
 # ---------- 2. JSON-LD JobPosting ----------
 def jsonld_job(url: str) -> dict:
-    soup = BeautifulSoup(fetch(url), "html.parser")
+    r = fetch(url)
+    expired = r.status_code == 410
+    soup = BeautifulSoup(r.text, "html.parser")
     for tag in soup.find_all("script", type="application/ld+json"):
         try:
             data = json.loads(tag.string or "")
@@ -104,8 +110,31 @@ def jsonld_job(url: str) -> dict:
                                 _location(item.get("jobLocation")),
                                 html_to_text(item.get("description", "")),
                                 url,
-                                _salary(item.get("baseSalary")))
+                                _salary(item.get("baseSalary")),
+                                expired)
+    if "itviec.com" in url:  # tin hết hạn không còn JSON-LD -> đọc thẳng HTML
+        return itviec_html(soup, url, expired)
     raise ValueError("không tìm thấy JSON-LD JobPosting")
+
+
+def itviec_html(soup: BeautifulSoup, url: str, expired: bool) -> dict:
+    """Parse trang ITviec từ HTML: mỗi mục JD là một div.paragraph có tiêu đề h2."""
+    sections = []
+    for div in soup.select("div.paragraph"):
+        h2 = div.find("h2")
+        if h2:
+            name = h2.extract().get_text(" ", strip=True)
+            sections.append(f"## {name}\n{html_to_text(str(div))}")
+    if not sections:
+        raise ValueError("không tìm thấy JSON-LD lẫn nội dung JD trong HTML")
+    company = soup.select_one("div.employer-name")
+    # địa chỉ đầy đủ "..., Long Binh, Ho Chi Minh" -> lấy phần cuối (thành phố)
+    cities = {a.get_text(strip=True).rsplit(",", 1)[-1].strip()
+              for a in soup.select("div.text-dark-grey > span.normal-text")}
+    return make_job(soup.find("h1").get_text(strip=True),
+                    company.get_text(strip=True) if company else "",
+                    ", ".join(sorted(c for c in cities if c)),
+                    "\n\n".join(sections), url, expired=expired)
 
 
 def _location(loc) -> str:
@@ -183,7 +212,8 @@ def main():
     for url in urls:
         try:
             job = scrape(url)
-            print(f"[ok]   {job['title']} | {job['company']} | {len(job['description'])} chars")
+            tag = "[expired]" if job["expired"] else "[ok]     "
+            print(f"{tag} {job['title']} | {job['company']} | {len(job['description'])} chars")
         except Exception as e:
             job = old.get(url)
             print(f"[fail] {url}: {e} -> {'dùng cache' if job else 'bỏ qua'}")

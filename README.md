@@ -37,4 +37,11 @@ python src/ingest.py          # -> data/jobs.json
 - `study/` – script thí nghiệm theo từng phase
 - `data/jobs.json` – JD đã thu thập (cache, dùng lại khi website thay đổi)
 
+## Lưu ý khi thu thập dữ liệu
+- **Tin hết hạn trên ITviec trả HTTP `410 Gone`** nhưng body vẫn có đủ JD (trình duyệt hiển thị bình thường với nhãn *Expired*). `requests` + `raise_for_status()` coi 410 là lỗi, nên `fetch()` bỏ qua riêng mã này.
+- Trang hết hạn **không còn JSON-LD `JobPosting`** (Google yêu cầu gỡ khi tin đóng) → `itviec_html()` parse thẳng HTML (`div.paragraph` + `h2`). Selector HTML dễ vỡ hơn JSON-LD nếu ITviec đổi giao diện.
+- Mỗi JD có trường `expired` (bool) để lọc hoặc ghi chú ở bước retrieval/generation.
+- `location` lấy từ HTML là tên không dấu (`Ho Chi Minh`), từ JSON-LD là có dấu (`Hồ Chí Minh`) → cần chuẩn hóa trước khi dùng làm metadata filter.
+- File trong `data/manual/`: chỉ giữ URL gốc, bỏ tham số tracking (`?ta_source=...&u_sr_id=...`) vì repo public.
+
 Dữ liệu JD được thu thập từ các tin tuyển dụng công khai, chỉ dùng cho mục đích học tập.

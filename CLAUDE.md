@@ -21,6 +21,7 @@ Claude đóng vai mentor: làm từng phase nhỏ, giải thích, chạy cho ng�
 - Code tối giản, dễ đọc; dùng API LangChain hiện hành (`langchain_huggingface`, `langchain_qdrant.QdrantVectorStore`, `langchain_text_splitters`, LCEL), không dùng `RetrievalQA` hay các class đã deprecated.
 - Qdrant local khóa thư mục `storage/` theo process: phải tắt Streamlit trước khi chạy `src/index.py`.
 - Scraping: gửi request tuần tự, mỗi request cách nhau khoảng 1 giây, không vượt anti-bot, không thu thập dữ liệu cá nhân (ví dụ trường `reportTo` của MoMo).
+- HTTP 410 ở ITviec = tin hết hạn, body vẫn còn JD nhưng mất JSON-LD: không coi là lỗi, parse HTML và đặt `expired=True` (chi tiết ở README, mục "Lưu ý khi thu thập dữ liệu").
 - Không dùng Docker, auth hay hạ tầng production.
 
 ## Git
