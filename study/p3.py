@@ -38,6 +38,7 @@ CASES = [
     ("LangChain có phải yêu cầu bắt buộc tại MoMo không?",    "MoMo", "LangChain"),
     ("MoMo có yêu cầu kinh nghiệm làm việc không?",           "MoMo", "less than 2 years"),
     ("Vị trí nào cần kinh nghiệm triển khai vLLM?",           None,   "vLLM"),
+    ("Which job requires vLLM experience?",                   None,   "vLLM"),
     ("Yêu cầu chứng chỉ tiếng Anh IELTS bao nhiêu?",          None,   "IELTS"),
     ("Công ty nào dùng vector database như Qdrant?",          None,   "Qdrant"),
     ("Có cần biết Docker không?",                             None,   "Docker"),
