@@ -19,7 +19,7 @@ câu hỏi (VI/EN) ─► retriever.py ─► top-k chunks ─► rag.py (LLM) �
 | 3 | Retrieval: cosine top-k, filter `metadata.company` / `expired`; đo Hit@5, MRR: chunk 800 (0.60) > 400 (0.44) | ✅ |
 | 4 | Generation: `gpt-6-luna` (reasoning_effort=low), prompt chống bịa, trích dẫn [n] -> nguồn do code map từ metadata | ✅ |
 | 5 | UI Streamlit: chat + lịch sử (`session_state`), slider top-k, lọc công ty, expander chunk + score | ✅ |
-| 6 | Evaluation 5 câu hỏi | ⏳ |
+| 6 | Evaluation 5 câu hỏi (`eval.py`): retrieval recall, citation, số lạ (tự động) + correct (chấm tay) → `eval_results_k*.md` | ✅ |
 
 ## Tech stack
 Python 3.11 · Requests + BeautifulSoup · LangChain · `paraphrase-multilingual-MiniLM-L12-v2` (CPU) · Qdrant local mode · OpenAI `gpt-6-luna` · Streamlit
@@ -33,6 +33,7 @@ python src/ingest.py          # -> data/jobs.json
 python src/index.py           # -> storage/ (Qdrant); --reset để index lại từ đầu
 python src/retriever.py "MoMo yêu cầu kỹ năng gì?" -k 5 --company MoMo
 python src/rag.py "MoMo có yêu cầu kinh nghiệm không?" --show-prompt
+python eval.py -k 5            # -> eval_results_k5.md
 streamlit run app.py          # tắt app trước khi chạy lại src/index.py (Qdrant khóa storage/)
 ```
 
