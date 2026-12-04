@@ -17,7 +17,7 @@ câu hỏi (VI/EN) ─► retriever.py ─► top-k chunks ─► rag.py (LLM) �
 | 1 | Ingestion: MoMo (`__NEXT_DATA__`), ITviec (JSON-LD JobPosting), fallback `data/manual/` | ✅ |
 | 2 | Indexing: RecursiveCharacterTextSplitter (800/100), MiniLM 384-d, Qdrant local, ID tất định (uuid5) | ✅ |
 | 3 | Retrieval: cosine top-k, filter `metadata.company` / `expired`; đo Hit@5, MRR: chunk 800 (0.60) > 400 (0.44) | ✅ |
-| 4 | Generation: prompt, citation, chống hallucination | ⏳ |
+| 4 | Generation: `gpt-6-luna` (reasoning_effort=low), prompt chống bịa, trích dẫn [n] -> nguồn do code map từ metadata | ✅ |
 | 5 | UI Streamlit | ⏳ |
 | 6 | Evaluation 5 câu hỏi | ⏳ |
 
@@ -32,6 +32,7 @@ cp .env.example .env          # điền OPENAI_API_KEY
 python src/ingest.py          # -> data/jobs.json
 python src/index.py           # -> storage/ (Qdrant); --reset để index lại từ đầu
 python src/retriever.py "MoMo yêu cầu kỹ năng gì?" -k 5 --company MoMo
+python src/rag.py "MoMo có yêu cầu kinh nghiệm không?" --show-prompt
 ```
 
 ## Cấu trúc
