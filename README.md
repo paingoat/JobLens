@@ -15,7 +15,7 @@ câu hỏi (VI/EN) ─► retriever.py ─► top-k chunks ─► rag.py (LLM) �
 |---|---|---|
 | 0 | Setup môi trường, embedding model | ✅ |
 | 1 | Ingestion: MoMo (`__NEXT_DATA__`), ITviec (JSON-LD JobPosting), fallback `data/manual/` | ✅ |
-| 2 | Indexing: chunking, embedding, Qdrant | ⏳ |
+| 2 | Indexing: RecursiveCharacterTextSplitter (800/100), MiniLM 384-d, Qdrant local, ID tất định (uuid5) | ✅ |
 | 3 | Retrieval: similarity search, top-k, metadata filter | ⏳ |
 | 4 | Generation: prompt, citation, chống hallucination | ⏳ |
 | 5 | UI Streamlit | ⏳ |
@@ -30,6 +30,7 @@ conda activate research
 pip install -r requirements.txt
 cp .env.example .env          # điền OPENAI_API_KEY
 python src/ingest.py          # -> data/jobs.json
+python src/index.py           # -> storage/ (Qdrant); --reset để index lại từ đầu
 ```
 
 ## Cấu trúc
